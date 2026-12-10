@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ptmodels: train and compare pre-trained image models in one call</title>
+<meta name="description" content="ptmodels is a small open-source Python package. It puts a new classifier head on many Keras pre-trained image models, trains each on your images, and returns one table that ranks them.">
+<meta name="theme-color" content="#0f1f10">
+<link rel="icon" href="img/logo.png">
+<link rel="preload" href="fonts/bebas-neue-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/eb-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Bebas Neue"; src: url(fonts/bebas-neue-latin.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url(fonts/eb-garamond-latin.woff2) format("woff2"); font-weight: 400 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url(fonts/eb-garamond-italic-latin.woff2) format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+
+:root {
+  --bg: #0f1f10;
+  --surface: #162a17;
+  --surface-2: #1f3a20;
+  --ink: #ffffff;
+  --muted: #a9b2a9;
+  --accent: #c6f19d;
+  --accent-ink: #0f1f10;
+  --black: #000000;
+  --paper: #f1f2ef;
+  --paper-ink: #0f1f10;
+  --paper-muted: #4a5a4b;
+
+  --display: "Bebas Neue", "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
+  --text: "EB Garamond", Garamond, "Times New Roman", serif;
+  --code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --step-small: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem);
+  --step-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  --step-lead: clamp(1.375rem, 1.1rem + 0.9vw, 2rem);
+  --step-head: clamp(2.75rem, 1.4rem + 5vw, 6rem);
+
+  --margin: clamp(20px, 2.4vw, 32px);
+  --gap: clamp(96px, 12vw, 200px);
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--text); font-size: var(--step-body); line-height: 1.5; overflow-x: hidden; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+::selection { background: var(--accent); color: var(--accent-ink); }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; letter-spacing: -0.01em; line-height: 0.9; margin: 0; text-transform: uppercase; }
+h2 { font-size: var(--step-head); }
+p { margin: 0; }
+code, pre { font-family: var(--code); }
+.skip { position: absolute; left: -9999px; top: 0; background: var(--accent); color: var(--accent-ink); padding: 12px 16px; z-index: 10; }
+.skip:focus { left: var(--margin); top: 12px; }
+.wrap { padding-inline: var(--margin); }
+
+/* Header */
+.bar { position: absolute; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; padding: 20px var(--margin); z-index: 2; }
+.bar .mark { font-family: var(--display); font-size: 28px; letter-spacing: 0.12em; text-decoration: none; padding: 6px 0; }
+.bar nav { display: flex; gap: 28px; }
+.bar nav a { text-decoration: none; font-size: var(--step-small); padding: 12px 0; border-bottom: 2px solid transparent; transition: border-color .15s; }
+.bar nav a:hover { border-color: var(--accent); }
+
+/* Hero */
+.hero { min-height: max(100svh, 760px); display: grid; place-items: center; text-align: center; padding: 96px var(--margin) 72px; }
+.hero-inner { display: grid; justify-items: center; gap: 0; width: 100%; }
+.counter { width: min(420px, 86vw); background: var(--surface); color: var(--ink); text-align: left; padding: 24px 24px 20px; display: flex; flex-direction: column; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.counter .file { display: flex; justify-content: space-between; color: var(--muted); padding-bottom: 14px; }
+.counter .file b { color: var(--ink); font-weight: 600; }
+.counter ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; flex: 1; align-content: start; }
+.counter li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
+.counter .name { font-size: 1.125rem; }
+.counter .val { font-size: 1.125rem; color: var(--accent); }
+.counter .track { grid-column: 1 / -1; height: 10px; background: var(--surface-2); }
+.counter .fill { height: 100%; background: var(--accent); transform-origin: left; }
+.counter li:not(:first-child) .fill { background: #7fa86a; }
+.counter .foot { color: var(--muted); line-height: 1.4; padding-top: 18px; font-size: var(--step-small); }
+.hero h1 { margin-top: 36px; font-size: clamp(44px, 5.2vw, 76px); letter-spacing: 0.9em; margin-right: -0.9em; line-height: 1; }
+.hero .lede { margin-top: 22px; max-width: 30ch; font-size: clamp(1.375rem, 1rem + 1.2vw, 2.125rem); line-height: 1.2; }
+.hero .row { margin-top: 32px; display: flex; align-items: center; justify-content: center; gap: 48px; font-size: var(--step-small); color: var(--muted); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 24px; background: var(--accent); color: var(--accent-ink); text-decoration: none; font-family: var(--text); font-size: 1.0625rem; font-weight: 500; transition: background .15s, color .15s, transform .15s; }
+.btn:hover { background: var(--ink); }
+.btn:active { transform: translateY(1px); }
+
+/* Board (the live thing) */
+.board { background: var(--black); padding: var(--gap) var(--margin); }
+.board-grid > * { min-width: 0; }
+.board-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; align-items: start; }
+.board h2 { margin-bottom: 24px; }
+.board .intro { max-width: 34ch; font-size: var(--step-lead); line-height: 1.25; margin-bottom: 40px; }
+.controls { display: flex; flex-wrap: wrap; gap: 28px 40px; margin-bottom: 28px; }
+fieldset { border: 0; margin: 0; padding: 0; }
+legend { font-size: var(--step-small); color: var(--muted); margin-bottom: 10px; padding: 0; }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; background: var(--surface); color: var(--ink); font-size: 1rem; transition: background .15s, color .15s; }
+.seg label:hover span { background: var(--surface-2); }
+.seg input:checked + span { background: var(--accent); color: var(--accent-ink); }
+.seg input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 3px; }
+.table { font-size: 1.0625rem; font-variant-numeric: tabular-nums; background: var(--surface); padding: 8px 0; }
+.table .head, .table .r { display: grid; grid-template-columns: 2.4em minmax(9em, 1.3fr) 2fr 4.2em; gap: 12px; align-items: center; padding: 7px 20px; }
+.table .head { color: var(--muted); font-size: var(--step-small); }
+.table .r { transition: background .15s; }
+.table .r:hover { background: var(--surface-2); }
+.table .pos { color: var(--muted); font-variant-numeric: tabular-nums; }
+.table .bar2 { height: 10px; background: var(--surface-2); }
+.table .bar2 i { display: block; height: 100%; background: #7fa86a; transform-origin: left; transition: width .45s var(--ease); }
+.table .r.top .bar2 i { background: var(--accent); }
+.table .n { text-align: right; font-variant-numeric: tabular-nums; }
+.table .r.top .n { color: var(--accent); }
+.board aside { display: grid; gap: 24px; }
+.board aside h3 { font-size: clamp(2rem, 1.4rem + 2vw, 3rem); }
+.board aside p { color: var(--ink); }
+.board aside .small { color: var(--muted); font-size: var(--step-small); }
+.board figure { margin: 0; }
+.board figcaption { margin-top: 10px; font-size: var(--step-small); color: var(--muted); }
+.board aside a { text-underline-offset: 3px; }
+
+/* How it works: four fields */
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); }
+.field { min-width: 0; min-height: 640px; padding: 28px; display: grid; grid-template-rows: minmax(9rem, auto) auto 1fr auto; gap: 28px; }
+.field > .clause { grid-row: 4; }
+.field:nth-child(1) { background: var(--surface); }
+.field:nth-child(2) { background: var(--paper); color: var(--paper-ink); }
+.field:nth-child(3) { background: var(--bg); }
+.field:nth-child(4) { background: var(--accent); color: var(--accent-ink); }
+.field h2 { font-size: clamp(2.5rem, 1.5rem + 3vw, 4.5rem); }
+.card { align-self: start; justify-self: center; width: min(100%, 300px); background: var(--black); color: var(--ink); padding: 16px; font-family: var(--code); font-size: 13px; line-height: 1.55; transition: transform .15s var(--ease); }
+.card pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.card .c { color: #8fb08f; }
+.card .k { color: var(--accent); }
+.card img { width: 100%; image-rendering: pixelated; }
+.field:hover .card { transform: translateY(-6px); }
+.field .clause { font-size: clamp(1.375rem, 1rem + 1vw, 2rem); line-height: 1.15; }
+
+/* Methods: panel with notes */
+.methods { padding: var(--gap) var(--margin); background: var(--bg); }
+.methods-grid { display: grid; grid-template-columns: 1fr minmax(320px, 420px) 1fr; gap: 48px; align-items: start; }
+.methods h2 { text-align: right; }
+.notes { display: grid; gap: 40px; }
+.notes.left { text-align: right; }
+.note h3 { font-family: var(--text); text-transform: none; font-size: 1.25rem; font-weight: 500; line-height: 1.2; letter-spacing: 0; margin-bottom: 6px; }
+.note p { font-size: 1rem; color: var(--muted); max-width: 30ch; }
+.notes.left .note p { margin-left: auto; }
+.note code { color: var(--accent); font-size: 0.875em; }
+.panel { background: var(--surface); padding: 24px; font-family: var(--code); font-size: 13.5px; line-height: 1.6; }
+.panel pre { margin: 0; white-space: pre-wrap; }
+.panel .c { color: #8fb08f; }
+.panel .k { color: var(--accent); }
+
+/* Line-up: printed card */
+.lineup { background: var(--black); padding-top: var(--gap); overflow: hidden; display: flex; justify-content: center; }
+.paper { width: min(56vw, 860px); background: var(--paper); color: var(--paper-ink); padding: 56px 56px 160px; margin-bottom: -96px; transform: rotate(-1.5deg); text-align: center; align-self: start; }
+.paper h2 { font-size: clamp(2.5rem, 1.5rem + 3vw, 4.5rem); margin-bottom: 18px; }
+.paper .sub { color: var(--paper-muted); font-style: italic; margin: 0 auto 32px; max-width: 42ch; }
+.paper img { width: 100%; margin-bottom: 36px; }
+.paper .names { font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem); line-height: 1.7; }
+.paper .names span { white-space: nowrap; }
+.paper .credit { margin-top: 32px; font-size: var(--step-small); color: var(--paper-muted); }
+
+/* Install and limits */
+.use { background: var(--paper); color: var(--paper-ink); padding: var(--gap) var(--margin); }
+.use-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 64px; }
+.use h2 { margin-bottom: 32px; }
+.use pre { background: var(--paper-ink); color: var(--ink); padding: 20px; margin: 0 0 20px; font-size: 14px; line-height: 1.6; overflow-x: auto; }
+.use p { max-width: 58ch; margin-bottom: 16px; }
+.use ul { margin: 0; padding-left: 1.1em; display: grid; gap: 14px; max-width: 60ch; }
+.use code { font-size: 0.875em; }
+.use a { text-underline-offset: 3px; }
+
+/* CTA band */
+.cta { display: block; position: relative; background: var(--accent); color: var(--accent-ink); min-height: 60svh; text-decoration: none; overflow: hidden; transition: none; }
+.cta:hover, .cta:focus-visible { background: var(--accent-ink); color: var(--accent); }
+.cta:focus-visible { outline-offset: -6px; }
+.cta .what { position: absolute; top: 24px; left: var(--margin); max-width: 32ch; font-size: var(--step-lead); line-height: 1.2; }
+.cta svg { position: absolute; top: 24px; right: var(--margin); width: 48px; height: 48px; }
+.cta .word { position: absolute; left: var(--margin); right: var(--margin); bottom: 24px; font-family: var(--display); font-size: clamp(120px, 31vw, 520px); line-height: 0.75; letter-spacing: -0.02em; white-space: nowrap; text-align: center; }
+
+/* Footer */
+footer { position: relative; background: var(--paper); color: var(--paper-ink); min-height: 100svh; overflow: hidden; padding: 96px var(--margin) 0; display: flex; flex-direction: column; }
+.foot-top { display: grid; grid-template-columns: 7fr 2fr 3fr; gap: 32px; }
+.foot-top h2 { font-size: clamp(3rem, 1.5rem + 5vw, 6.5rem); margin-bottom: 28px; }
+.foot-top .btn { background: var(--paper-ink); color: var(--paper); }
+.foot-top .btn:hover { background: var(--surface-2); }
+.foot-links { grid-column: 3; display: grid; gap: 4px; align-content: start; }
+.foot-links a { padding: 8px 0; text-underline-offset: 3px; }
+.foot-logo { width: 120px; margin-top: 40px; }
+.legal { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; font-size: var(--step-small); color: var(--paper-muted); padding-bottom: 12px; }
+.legal p { max-width: 90ch; }
+.legal a { color: var(--paper-ink); }
+.big { font-family: var(--display); font-size: 30vw; line-height: 0.8; white-space: nowrap; letter-spacing: -0.02em; margin-left: -0.04em; transform: translateY(18%); color: var(--paper-ink); }
+
+/* Entrances (content stays visible without script) */
+.js .rise { opacity: 0; transform: translateY(24px); transition: opacity .6s var(--ease), transform .6s var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
+.js .rise.in { opacity: 1; transform: none; }
+.js .counter .fill { transform: scaleX(0); transition: transform .9s var(--ease); transition-delay: calc(var(--i, 0) * 90ms + 200ms); }
+.js .counter.in .fill { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .js .rise, .js .counter .fill { opacity: 1; transform: none; transition: none; }
+  .table .bar2 i, .card { transition: none; }
+}
+
+/* Tablet and phone */
+@media (max-width: 1100px) {
+  .steps { grid-template-columns: 1fr 1fr; }
+  .methods-grid { grid-template-columns: 1fr 1fr; }
+  .methods-grid .head-col { grid-column: 1 / -1; }
+  .methods h2 { text-align: left; }
+  .panel { grid-column: 1 / -1; grid-row: 2; }
+  .notes.left { text-align: left; }
+  .notes.left .note p { margin-left: 0; }
+}
+@media (max-width: 760px) {
+  .bar nav { gap: 20px; }
+  .hero { padding-top: 88px; }
+  .hero h1 { letter-spacing: 0.55em; margin-right: -0.55em; font-size: 40px; }
+  .hero .lede { font-size: 6vw; }
+  .hero .row { flex-direction: column; gap: 14px; width: 100%; }
+  .hero .row .btn { width: 100%; }
+  .board-grid { grid-template-columns: minmax(0, 1fr); }
+  .table .head, .table .r { grid-template-columns: 1.8em minmax(7.5em, 1.3fr) 1fr 3.4em; gap: 8px; padding: 7px 12px; font-size: 13px; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
+  .field { min-height: 64svh; padding: 20px; }
+  .card { justify-self: start; }
+  .methods-grid { grid-template-columns: 1fr; gap: 40px; }
+  .paper { width: 92vw; padding: 28px; transform: rotate(-1deg); }
+  .use-grid { grid-template-columns: minmax(0, 1fr); }
+  .cta { min-height: 46svh; }
+  .cta svg { width: 32px; height: 32px; }
+  .cta .what { max-width: 18ch; font-size: 1.0625rem; }
+  .cta .word { font-size: 25vw; }
+  .foot-top { grid-template-columns: 1fr; }
+  .foot-links { grid-column: auto; }
+  .big { font-size: 34vw; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="bar">
+  <a class="mark" href="#top" aria-label="ptmodels, back to top">PTMODELS</a>
+  <nav aria-label="Main">
+    <a href="#board">Results</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/rafsunsheikh/ptmodels">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero" id="top" aria-labelledby="title">
+    <div class="hero-inner">
+      <div class="counter rise" data-ui role="img" aria-label="Results table from a real laptop run: EfficientNetV2B1 0.482, ResNet50 0.468, DenseNet121 0.398 and MobileNetV2 0.180 test accuracy on 500 CIFAR-10 test images.">
+        <div class="file"><b>Predictions.csv</b><span>accuracy on test images</span></div>
+        <ol>
+          <li style="--i:0"><span class="name">EfficientNetV2B1</span><span class="val">0.482</span><span class="track"><span class="fill" style="width:48.2%"></span></span></li>
+          <li style="--i:1"><span class="name">ResNet50</span><span class="val">0.468</span><span class="track"><span class="fill" style="width:46.8%"></span></span></li>
+          <li style="--i:2"><span class="name">DenseNet121</span><span class="val">0.398</span><span class="track"><span class="fill" style="width:39.8%"></span></span></li>
+          <li style="--i:3"><span class="name">MobileNetV2</span><span class="val">0.180</span><span class="track"><span class="fill" style="width:18%"></span></span></li>
+        </ol>
+        <p class="foot">2,000 CIFAR-10 images, 2 epochs each.<br>About 3 minutes on a laptop CPU.</p>
+      </div>
+      <h1 id="title" class="rise" style="--i:1">ptmodels</h1>
+      <p class="lede rise" style="--i:2">Train many pre-trained image models on your pictures, then read one table that ranks them.</p>
+      <div class="row rise" style="--i:3">
+        <span>23 Keras models</span>
+        <a class="btn" href="https://github.com/rafsunsheikh/ptmodels">View on GitHub</a>
+        <span>Python, MIT licence</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" id="board" aria-labelledby="board-h">
+    <div class="board-grid">
+      <div>
+        <h2 id="board-h" class="rise">Read the board</h2>
+        <p class="intro rise" style="--i:1">This is the table that fit() hands back. Switch between two real runs and choose what ranks the models.</p>
+        <div class="controls rise" style="--i:2">
+          <fieldset>
+            <legend>Run</legend>
+            <div class="seg">
+              <label><input type="radio" name="run" value="laptop" checked><span>Laptop, 2026</span></label>
+              <label><input type="radio" name="run" value="colab"><span>Colab, 2022</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Rank by</legend>
+            <div class="seg">
+              <label><input type="radio" name="rank" value="test" checked><span>Test accuracy</span></label>
+              <label><input type="radio" name="rank" value="train"><span>Train accuracy</span></label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="table rise" style="--i:3" data-ui>
+          <div class="head" aria-hidden="true"><span>#</span><span>Model</span><span></span><span class="n" id="col-name">test</span></div>
+          <ol id="rows" aria-live="polite" style="list-style:none;margin:0;padding:0">
+            <li class="r top"><span class="pos">1</span><span>EfficientNetV2B1</span><span class="bar2"><i style="width:48.2%"></i></span><span class="n">0.482</span></li>
+            <li class="r"><span class="pos">2</span><span>ResNet50</span><span class="bar2"><i style="width:46.8%"></i></span><span class="n">0.468</span></li>
+            <li class="r"><span class="pos">3</span><span>DenseNet121</span><span class="bar2"><i style="width:39.8%"></i></span><span class="n">0.398</span></li>
+            <li class="r"><span class="pos">4</span><span>MobileNetV2</span><span class="bar2"><i style="width:18%"></i></span><span class="n">0.180</span></li>
+          </ol>
+        </div>
+      </div>
+      <aside aria-live="polite">
+        <div id="run-laptop">
+          <h3>Laptop run, December 2026</h3>
+          <p>Four of the smaller models, a balanced slice of CIFAR-10 (2,000 training and 500 test images), two epochs each. The whole script took 184 seconds on an Apple M1 Max CPU, including the first download of the data and weights.</p>
+          <p class="small">Script: <a href="https://github.com/rafsunsheikh/ptmodels/blob/master/examples/small_cifar10_run.py">examples/small_cifar10_run.py</a>. Full output: <a href="run/small_cifar10_run.log">log</a> and <a href="run/Predictions.csv">Predictions.csv</a>.</p>
+        </div>
+        <div id="run-colab" hidden>
+          <h3>Colab run, 2022</h3>
+          <p>All 23 models on the full CIFAR-10 set (50,000 training and 10,000 test images), one epoch each, on a Google Colab GPU. The notebook shows the cell ran for 54 minutes. These numbers come from the original README and screenshot; they were made with version 0.0.9 and were not rerun here.</p>
+          <figure>
+            <img src="img/evaluation_01.webp" width="1916" height="904" loading="lazy" alt="Google Colab notebook showing the ptmodels results table for 23 models on CIFAR-10, with ConvNeXtXLarge highest at 0.831 test accuracy.">
+            <figcaption>The 2022 Colab notebook with the table <code>fit()</code> returned.</figcaption>
+          </figure>
+        </div>
+        <p class="small">Precision, recall and F1 in the table use micro averaging, so for one-label classes they equal accuracy. The table shows accuracy only.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="steps" aria-labelledby="steps-h">
+    <div class="field">
+      <h2 id="steps-h" class="rise">Four lines of work</h2>
+      <div class="card rise" style="--i:1" data-ui>
+        <img src="img/cifar10-sample.png" width="596" height="996" loading="lazy" alt="Sixty small CIFAR-10 photos in ten rows: aeroplanes, cars, birds, cats, deer, dogs, frogs, horses, ships and lorries.">
+      </div>
+      <p class="clause rise" style="--i:2">First, load your images as arrays.</p>
+    </div>
+    <div class="field">
+      <span aria-hidden="true"></span>
+      <div class="card rise" style="--i:1" data-ui><pre><span class="k">from</span> ptmodels.Classifier <span class="k">import</span> PreTrainedModels
+
+model = PreTrainedModels(
+    NUM_CLASSES=10, EPOCHS=2)
+model.load_models(x_train,
+    model_names=[<span class="k">"ResNet50"</span>,
+                 <span class="k">"DenseNet121"</span>])</pre></div>
+      <p class="clause rise" style="--i:2">Then pick the models to load.</p>
+    </div>
+    <div class="field">
+      <span aria-hidden="true"></span>
+      <div class="card rise" style="--i:1" data-ui><pre>df = model.fit(x_train, y_train,
+               x_test, y_test)
+
+<span class="c">Starting Training: ResNet50
+Epoch 1/2
+63/63 - accuracy: 0.2835
+Epoch 2/2
+63/63 - accuracy: 0.5460
+appended successfully</span></pre></div>
+      <p class="clause rise" style="--i:2">Then it trains a new head on each.</p>
+    </div>
+    <div class="field">
+      <span aria-hidden="true"></span>
+      <div class="card rise" style="--i:1" data-ui><pre><span class="c">Models        Acc test</span>
+MobileNetV2      0.180
+DenseNet121      0.398
+ResNet50         0.468
+EfficientNetV2B1 0.482
+
+<span class="c">8 more columns: train and
+test precision, recall, F1.
+Saved to Predictions.csv</span></pre></div>
+      <p class="clause rise" style="--i:2">Last, you read one table.</p>
+    </div>
+  </section>
+
+  <section class="methods" aria-labelledby="methods-h">
+    <div class="methods-grid">
+      <div class="head-col">
+        <h2 id="methods-h" class="rise">One class does it</h2>
+        <div class="notes left" style="margin-top:48px">
+          <div class="note rise" style="--i:1"><h3>The settings</h3><p><code>NUM_CLASSES</code>, <code>BATCH_SIZE</code>, <code>EPOCHS</code> and <code>LEARNING_RATE</code> apply to every model in a run.</p></div>
+          <div class="note rise" style="--i:2"><h3>Load the base models</h3><p><code>load_models()</code> downloads ImageNet weights without the top layer, sized to your images. Pass <code>model_names</code> to load only some.</p></div>
+          <div class="note rise" style="--i:3"><h3>Train them all</h3><p><code>fit()</code> freezes each base, adds pooling, two dense layers and dropout, trains, and scores train and test sets.</p></div>
+        </div>
+      </div>
+      <div class="panel rise" data-ui><pre><span class="c"># ptmodels/Classifier.py</span>
+<span class="k">class</span> PreTrainedModels:
+    __init__(NUM_CLASSES=2,
+             BATCH_SIZE=32,
+             EPOCHS=1,
+             LEARNING_RATE=1e-4,
+             MOMENTUM=0.9)
+
+    models_name()
+    load_models(x_train,
+                model_names=None)
+    fit(x_train, y_train,
+        x_test, y_test)
+        <span class="c"># returns a DataFrame</span>
+        <span class="c"># writes Predictions.csv</span>
+
+    train_specific_model(
+        x_train, y_train,
+        x_test, y_test,
+        model_name,
+        num_classes=10,
+        epochs=20,
+        SAVE_MODEL=False)
+
+    evaluate_saved_model(
+        x_test, y_test)
+    predict_image_saved_model(
+        image_path, 32, 32)</pre></div>
+      <div class="notes">
+        <div class="note rise" style="--i:1"><h3>Go deeper on one</h3><p><code>train_specific_model()</code> trains one chosen model for longer and can save it as <code>model.json</code> and <code>model.weights.h5</code>.</p></div>
+        <div class="note rise" style="--i:2"><h3>Check the saved model</h3><p><code>evaluate_saved_model()</code> loads it back and prints and returns its test accuracy.</p></div>
+        <div class="note rise" style="--i:3"><h3>Try one picture</h3><p><code>predict_image_saved_model()</code> loads an image file, resizes it and returns the class scores.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lineup" aria-labelledby="lineup-h">
+    <div class="paper rise">
+      <h2 id="lineup-h">The line-up</h2>
+      <p class="sub">Twenty-three base models from Keras Applications, each with ImageNet weights.</p>
+      <img src="img/evaluation_02.webp" width="1916" height="904" loading="lazy" alt="The 2022 Colab notebook cell that installs ptmodels, loads CIFAR-10 and calls fit, with training logs for VGG16, VGG19 and ResNet50 below it.">
+      <p class="names">
+        <span>VGG16</span>&nbsp;· <span>VGG19</span>&nbsp;· <span>ResNet50</span>&nbsp;· <span>ResNet50V2</span>&nbsp;· <span>ResNet101</span>&nbsp;· <span>ResNet101V2</span>&nbsp;· <span>ResNet152</span>&nbsp;· <span>ResNet152V2</span>&nbsp;· <span>MobileNet</span>&nbsp;· <span>MobileNetV2</span>&nbsp;· <span>DenseNet121</span>&nbsp;· <span>DenseNet169</span>&nbsp;· <span>EfficientNetV2B1</span>&nbsp;· <span>EfficientNetV2B2</span>&nbsp;· <span>EfficientNetV2B3</span>&nbsp;· <span>EfficientNetV2S</span>&nbsp;· <span>EfficientNetV2M</span>&nbsp;· <span>EfficientNetV2L</span>&nbsp;· <span>ConvNeXtTiny</span>&nbsp;· <span>ConvNeXtSmall</span>&nbsp;· <span>ConvNeXtBase</span>&nbsp;· <span>ConvNeXtLarge</span>&nbsp;· <span>ConvNeXtXLarge</span>
+      </p>
+      <p class="credit">Loading all 23 downloads several gigabytes of weights. On a laptop, start with two or three.</p>
+    </div>
+  </section>
+
+  <section class="use" id="install" aria-labelledby="install-h">
+    <div class="use-grid">
+      <div>
+        <h2 id="install-h">Install and run</h2>
+        <pre><code>python -m venv .venv
+source .venv/bin/activate
+pip install git+https://github.com/rafsunsheikh/ptmodels
+python examples/small_cifar10_run.py</code></pre>
+        <p>The PyPI release, version 0.1.3, no longer installs: it asks for the old <code>sklearn</code> package name, which pip now refuses. The source on GitHub asks for <code>scikit-learn</code> and works with TensorFlow 2.22 and Python 3.12.</p>
+        <p>The tests use tiny models with random weights, so they need no downloads: <code>pytest tests</code> (7 tests, about 40 seconds).</p>
+      </div>
+      <div>
+        <h2 id="limits-h">Limits</h2>
+        <ul aria-labelledby="limits-h">
+          <li>It trains only a new head on top of a frozen base. It does not fine-tune the base layers.</li>
+          <li>Images go in as they are. It does not apply each model's own input scaling, which hurts models such as MobileNetV2 (0.180 in the laptop run).</li>
+          <li>Small images like CIFAR-10's 32 by 32 pixels are far below the 224 pixels these models were built for, so scores are low.</li>
+          <li>A short run is a rough guide. Rankings can change with more epochs and more data.</li>
+          <li>Every model in a run saves a checkpoint file to the current folder.</li>
+          <li>Training many big models on a CPU is slow. The original author used Colab or Kaggle with a GPU.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <a class="cta" href="https://github.com/rafsunsheikh/ptmodels">
+    <span class="what">Open the repository on GitHub to read the code and install it.</span>
+    <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4"><path d="M12 36 36 12M16 12h20v20"/></svg>
+    <span class="word">INSTALL</span>
+  </a>
+</main>
+
+<footer aria-labelledby="foot-h">
+  <div class="foot-top">
+    <div>
+      <h2 id="foot-h">Compare first,<br>then commit.</h2>
+      <a class="btn" href="https://github.com/rafsunsheikh/ptmodels#readme">Read the README</a>
+    </div>
+    <div class="foot-links">
+      <a href="https://github.com/rafsunsheikh/ptmodels">GitHub repository</a>
+      <a href="https://pypi.org/project/ptmodels/">PyPI page</a>
+      <a href="https://colab.research.google.com/drive/19BJ0LAQrqTEZiMqRAXZDZH5dhgwQeRI_?usp=sharing">2022 Colab notebook</a>
+      <a href="https://rafsunsheikh.github.io/">MD Rafsun Sheikh</a>
+      <img class="foot-logo" src="img/logo.png" width="480" height="540" loading="lazy" alt="ptmodels logo: a small tree of shapes inside a green brush ring.">
+    </div>
+  </div>
+  <div class="legal">
+    <p>ptmodels by MD Rafsun Sheikh, 2022, MIT licence. Models and weights: <a href="https://keras.io/api/applications/">Keras Applications</a> (Apache 2.0; weights from each model's authors, trained on ImageNet). Sample images: <a href="https://www.cs.toronto.edu/~kriz/cifar.html">CIFAR-10</a>, Krizhevsky, 2009. Fonts: Bebas Neue and EB Garamond, SIL Open Font Licence.</p>
+  </div>
+  <div class="big" aria-hidden="true">PTMODELS</div>
+</footer>
+
+<script>
+(function () {
+  document.documentElement.classList.add('js');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var els = document.querySelectorAll('.rise');
+  if (reduce || !('IntersectionObserver' in window)) {
+    els.forEach(function (el) { el.classList.add('in'); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(function (el) { io.observe(el); });
+  }
+
+  // Real results. Laptop: examples/small_cifar10_run.py, 2026.
+  // Colab: original README table, 2022 (23 models, full CIFAR-10, 1 epoch).
+  var DATA = {
+    laptop: [
+      ['MobileNetV2', .208, .180], ['DenseNet121', .550, .398],
+      ['ResNet50', .714, .468], ['EfficientNetV2B1', .595, .482]
+    ],
+    colab: [
+      ['VGG16', .621, .595], ['VGG19', .602, .585], ['ResNet50', .622, .594],
+      ['ResNet50V2', .412, .397], ['ResNet101', .614, .578], ['ResNet101V2', .386, .382],
+      ['ResNet152', .622, .590], ['ResNet152V2', .379, .367], ['MobileNet', .205, .201],
+      ['MobileNetV2', .234, .230], ['DenseNet121', .578, .553], ['DenseNet169', .557, .539],
+      ['EfficientNetV2B1', .652, .631], ['EfficientNetV2B2', .641, .630], ['EfficientNetV2B3', .593, .583],
+      ['EfficientNetV2S', .610, .601], ['EfficientNetV2M', .384, .381], ['EfficientNetV2L', .561, .547],
+      ['ConvNeXtTiny', .776, .740], ['ConvNeXtSmall', .786, .759], ['ConvNeXtBase', .815, .785],
+      ['ConvNeXtLarge', .855, .829], ['ConvNeXtXLarge', .863, .831]
+    ]
+  };
+  var rows = document.getElementById('rows');
+  var colName = document.getElementById('col-name');
+  function val(name) { return document.querySelector('input[name="' + name + '"]:checked').value; }
+  function render() {
+    var run = val('run'), rank = val('rank'), k = rank === 'test' ? 2 : 1;
+    var list = DATA[run].slice().sort(function (a, b) { return b[k] - a[k]; });
+    colName.textContent = rank;
+    rows.innerHTML = list.map(function (m, i) {
+      return '<li class="r' + (i === 0 ? ' top' : '') + '"><span class="pos">' + (i + 1) + '</span><span>' + m[0] +
+        '</span><span class="bar2"><i style="width:' + (m[k] * 100).toFixed(1) + '%"></i></span><span class="n">' + m[k].toFixed(3) + '</span></li>';
+    }).join('');
+    document.getElementById('run-laptop').hidden = run !== 'laptop';
+    document.getElementById('run-colab').hidden = run !== 'colab';
+  }
+  document.querySelectorAll('.controls input').forEach(function (i) { i.addEventListener('change', render); });
+})();
+</script>
+</body>
+</html>
