@@ -11,3 +11,4 @@ model.weights.h5
 Predictions.csv
 Prediction_specific.csv
 .playwright-mcp/
+.taste-skill/
