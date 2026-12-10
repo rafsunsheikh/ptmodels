@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+build/
+dist/
+*.egg-info/
+.DS_Store
+.venv/
+*.keras
+model.json
+model.weights.h5
+Predictions.csv
+Prediction_specific.csv
+.playwright-mcp/
+.taste-skill/

@@ -1,0 +1,34 @@
+Downloading data from https://storage.googleapis.com/tensorflow/tf-keras-datasets/cifar-10-python.tar.gz
+Data: (2000, 32, 32, 3) (500, 32, 32, 3)
+ptmodels/Classifier.py:102: UserWarning: `input_shape` is undefined or non-square, or `rows` is not in [96, 128, 160, 192, 224]. Weights for input shape (224, 224) will be loaded as the default.
+Downloading data from https://storage.googleapis.com/tensorflow/keras-applications/mobilenet_v2/mobilenet_v2_weights_tf_dim_ordering_tf_kernels_1.0_224_no_top.h5
+Downloading data from https://storage.googleapis.com/tensorflow/keras-applications/densenet/densenet121_weights_tf_dim_ordering_tf_kernels_notop.h5
+Downloading data from https://storage.googleapis.com/tensorflow/keras-applications/resnet/resnet50_weights_tf_dim_ordering_tf_kernels_notop.h5
+Downloading data from https://storage.googleapis.com/tensorflow/keras-applications/efficientnet_v2/efficientnetv2-b1_notop.h5
+Models loaded successfully!
+['MobileNetV2', 'DenseNet121', 'ResNet50', 'EfficientNetV2B1']
+Starting Training: MobileNetV2
+Epoch 1/2
+
+Epoch 2/2
+appended successfully
+Starting Training: DenseNet121
+Epoch 1/2
+
+Epoch 2/2
+appended successfully
+Starting Training: ResNet50
+Epoch 1/2
+Epoch 2/2
+appended successfully
+Starting Training: EfficientNetV2B1
+Epoch 1/2
+Epoch 2/2
+appended successfully
+             Models Accuracy train Precision train Recall train f1_score train Accuracy test Precision test Recall test f1_score test
+0       MobileNetV2          0.208           0.208        0.208          0.208         0.180          0.180       0.180         0.180
+1       DenseNet121          0.550           0.550        0.550          0.550         0.398          0.398       0.398         0.398
+2          ResNet50          0.714           0.714        0.714          0.714         0.468          0.468       0.468         0.468
+3  EfficientNetV2B1          0.595           0.595        0.595          0.595         0.482          0.482       0.482         0.482
+Total time: 184 s
+/tmp/batch5-ptmodels-env/bin/python -u   147.54s user 18.55s system 82% cpu 3:20.43 total

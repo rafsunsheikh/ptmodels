@@ -1,0 +1,5 @@
+,Models,Accuracy train,Precision train,Recall train,f1_score train,Accuracy test,Precision test,Recall test,f1_score test
+0,MobileNetV2,0.208,0.208,0.208,0.208,0.180,0.180,0.180,0.180
+1,DenseNet121,0.550,0.550,0.550,0.550,0.398,0.398,0.398,0.398
+2,ResNet50,0.714,0.714,0.714,0.714,0.468,0.468,0.468,0.468
+3,EfficientNetV2B1,0.595,0.595,0.595,0.595,0.482,0.482,0.482,0.482
