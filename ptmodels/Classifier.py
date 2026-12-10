@@ -70,92 +70,51 @@ class PreTrainedModels:
                                 ]
    
    
-    def load_models(self, x_train):
-        
+    def load_models(self, x_train, model_names=None):
+        """Load the pre-trained base models with ImageNet weights.
+
+        x_train gives the image height, width and channels.
+        model_names is an optional list of names from models_name(). When it
+        is left out, every model in the list is loaded, as before. Passing a
+        short list (for example ['MobileNetV2']) saves a lot of download time
+        and memory.
+        """
         height = x_train.shape[1]
         width = x_train.shape[2]
         channel = x_train.shape[3]
 
-        # base_model_Xception = tf.keras.applications.Xception(weights='imagenet', include_top=False, input_shape=(height, width, channel)) ->at least 71x71
-        base_model_VGG16 = tf.keras.applications.VGG16(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_VGG19 = tf.keras.applications.VGG19(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_ResNet50 = tf.keras.applications.ResNet50(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_ResNet50V2 = tf.keras.applications.ResNet50V2(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_ResNet101 = tf.keras.applications.ResNet101(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_ResNet101V2 = tf.keras.applications.ResNet101V2(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_ResNet152 = tf.keras.applications.ResNet152(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_ResNet152V2 = tf.keras.applications.ResNet152V2(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        # base_model_InceptionV3 = tf.keras.applications.InceptionV3(weights='imagenet', include_top=False, input_shape=(height, width, channel)) ->at least 75x75
-        # base_model_InceptionResNetV2 = tf.keras.applications.InceptionResNetV2(weights='imagenet', include_top=False, input_shape=(height, width, channel)) ->at least 75x75
-        base_model_MobileNet = tf.keras.applications.MobileNet(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_MobileNetV2 = tf.keras.applications.MobileNetV2(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_DenseNet121 = tf.keras.applications.DenseNet121(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_DenseNet169 = tf.keras.applications.DenseNet169(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_DenseNet201 = tf.keras.applications.DenseNet201(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_NASNetMobile = tf.keras.applications.NASNetMobile(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_NASNetLarge = tf.keras.applications.NASNetLarge(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetB0 = tf.keras.applications.EfficientNetB0(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetB1 = tf.keras.applications.EfficientNetB1(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetB2 = tf.keras.applications.EfficientNetB2(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetB3 = tf.keras.applications.EfficientNetB3(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetB4 = tf.keras.applications.EfficientNetB4(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetB5 = tf.keras.applications.EfficientNetB5(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetB6 = tf.keras.applications.EfficientNetB6(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetB7 = tf.keras.applications.EfficientNetB7(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetV2B0 = tf.keras.applications.EfficientNetV2B0(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetV2B1 = tf.keras.applications.EfficientNetV2B1(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetV2B2 = tf.keras.applications.EfficientNetV2B2(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetV2B3 = tf.keras.applications.EfficientNetV2B3(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetV2S = tf.keras.applications.EfficientNetV2S(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetV2M = tf.keras.applications.EfficientNetV2M(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_EfficientNetV2L = tf.keras.applications.EfficientNetV2L(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_ConvNeXtTiny = tf.keras.applications.ConvNeXtTiny(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_ConvNeXtSmall = tf.keras.applications.ConvNeXtSmall(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_ConvNeXtBase = tf.keras.applications.ConvNeXtBase(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_ConvNeXtLarge = tf.keras.applications.ConvNeXtLarge(weights='imagenet', include_top=False, input_shape=(height, width, channel))
-        base_model_ConvNeXtXLarge = tf.keras.applications.ConvNeXtXLarge(weights='imagenet', include_top=False, input_shape=(height, width, channel))
+        if model_names is None:
+            model_names = list(self.base_models_name)
+        unknown = [name for name in model_names if name not in self.base_models_name]
+        if unknown:
+            raise ValueError("Unknown model name(s): %s. Choose from: %s"
+                             % (", ".join(unknown), ", ".join(self.base_models_name)))
 
-        base_models = [base_model_VGG16, 
-               base_model_VGG19, 
-               base_model_ResNet50, 
-               base_model_ResNet50V2, 
-               base_model_ResNet101, 
-               base_model_ResNet101V2, 
-               base_model_ResNet152, 
-               base_model_ResNet152V2,
-               base_model_MobileNet, 
-               base_model_MobileNetV2, 
-               base_model_DenseNet121, 
-               base_model_DenseNet169, 
-               base_model_EfficientNetV2B1, 
-               base_model_EfficientNetV2B2, 
-               base_model_EfficientNetV2B3, 
-               base_model_EfficientNetV2S, 
-               base_model_EfficientNetV2M, 
-               base_model_EfficientNetV2L, 
-               base_model_ConvNeXtTiny, 
-               base_model_ConvNeXtSmall, 
-               base_model_ConvNeXtBase, 
-               base_model_ConvNeXtLarge, 
-               base_model_ConvNeXtXLarge
-              ]
-
-        gc.collect()
-
-        # Save the base models in main class
-        for base_model in base_models:
+        # Xception, InceptionV3 and InceptionResNetV2 need images of at least
+        # 71x71 or 75x75 pixels, so they are not in the list.
+        # Only the models in the list are built. Earlier versions also built
+        # ten more models (DenseNet201, NASNet, EfficientNetB0 to B7 and
+        # EfficientNetV2B0) and then threw them away, which downloaded several
+        # extra gigabytes of weights for nothing.
+        self.base_models = []
+        for name in model_names:
+            constructor = getattr(tf.keras.applications, name)
+            base_model = constructor(weights='imagenet', include_top=False,
+                                     input_shape=(height, width, channel))
             self.base_models.append(base_model)
+            gc.collect()
+
+        # Keep the names in step with the loaded models, so fit() labels
+        # each row of its results with the right model.
+        self.base_models_name = list(model_names)
 
         print("Models loaded successfully!")
 
 
-
-
-
     def fit(self, x_train, y_train, x_test, y_test):
         
-        y_train = tf.keras.utils.to_categorical(y_train)
-        y_test = tf.keras.utils.to_categorical(y_test)
+        y_train = tf.keras.utils.to_categorical(y_train, self.NUM_CLASSES)
+        y_test = tf.keras.utils.to_categorical(y_test, self.NUM_CLASSES)
 
         # Make the already trained layers untrainable
         for base_model in self.base_models:
@@ -177,7 +136,7 @@ class PreTrainedModels:
 
             
             model = Model(base_model.input, predictions)
-            model.compile(loss='binary_crossentropy', optimizer=optimizers.Adam(learning_rate=self.LEARNING_RATE), metrics=['accuracy'])
+            model.compile(loss='categorical_crossentropy', optimizer=optimizers.Adam(learning_rate=self.LEARNING_RATE), metrics=['accuracy'])
 
             callbacks = [
                 keras.callbacks.ModelCheckpoint("save_at_{epoch}.keras")
@@ -248,13 +207,13 @@ class PreTrainedModels:
                  epochs=20, 
                  learning_rate=1e-4, 
                  momentum=0.9, SAVE_MODEL = False):
-        index = None
-        for i in range(len(self.base_models_name)):
-            if model_name == self.base_models_name[i]:
-                index = i
+        if model_name not in self.base_models_name:
+            raise ValueError("Unknown or not loaded model name: %s. Loaded models: %s"
+                             % (model_name, ", ".join(self.base_models_name)))
+        index = self.base_models_name.index(model_name)
 
-        y_train = tf.keras.utils.to_categorical(y_train)
-        y_test = tf.keras.utils.to_categorical(y_test)
+        y_train = tf.keras.utils.to_categorical(y_train, num_classes)
+        y_test = tf.keras.utils.to_categorical(y_test, num_classes)
 
         base_model = self.base_models[index]
 
@@ -271,7 +230,7 @@ class PreTrainedModels:
 
         
         model = Model(base_model.input, predictions)
-        model.compile(loss='binary_crossentropy', optimizer=optimizers.Adam(learning_rate=learning_rate), metrics=['accuracy'])
+        model.compile(loss='categorical_crossentropy', optimizer=optimizers.Adam(learning_rate=learning_rate), metrics=['accuracy'])
 
         callbacks = [
             keras.callbacks.ModelCheckpoint("save_at_{epoch}.keras")
@@ -286,7 +245,7 @@ class PreTrainedModels:
             with open("model.json", "w") as json_file:
                 json_file.write(model_json)
             # serialize weights to HDF5
-            model.save_weights("model.h5")
+            model.save_weights("model.weights.h5")
             print("Saved model to disk")
 
         # Model Performance for train Dataset
@@ -314,7 +273,9 @@ class PreTrainedModels:
         gc.collect()
 
         
-        df = pd.DataFrame(list(zip(model_name, acc_train, precision_train, recall_train, f1_train, acc_test, precision_test, recall_test, f1_test)),
+        # One row for the one model. (zip() over plain strings used to split
+        # the model name and the scores into single characters.)
+        df = pd.DataFrame([[model_name, acc_train, precision_train, recall_train, f1_train, acc_test, precision_test, recall_test, f1_test]],
                columns =["Model","Accuracy train", "Precision train", "Recall train", "f1_score train", "Accuracy test", "Precision test", "Recall test", "f1_score test"])
         
         df.to_csv("Prediction_specific.csv")
@@ -322,25 +283,23 @@ class PreTrainedModels:
         
     def evaluate_saved_model(self, x_test, y_test):
 
-        y_test = tf.keras.utils.to_categorical(y_test)
-
         # load json and create model
         json_file = open('model.json', 'r')
         loaded_model_json = json_file.read()
         json_file.close()
         loaded_model = model_from_json(loaded_model_json)
         # load weights into new model
-        loaded_model.load_weights("model.h5")
+        loaded_model.load_weights("model.weights.h5")
         print("Loaded model from disk")
         
         # evaluate loaded model on test data
-        loaded_model.compile(loss='binary_crossentropy', optimizer='adam', metrics=['accuracy'])
-        score = loaded_model.evaluate(x_test, y_test, verbose=0)
-        print("%s: %.2f%%" % (loaded_model.metrics_names[1], score[1]*100))
+        y_test = tf.keras.utils.to_categorical(y_test, loaded_model.output_shape[-1])
+        loaded_model.compile(loss='categorical_crossentropy', optimizer='adam', metrics=['accuracy'])
+        score = loaded_model.evaluate(x_test, y_test, verbose=0, return_dict=True)
+        print("accuracy: %.2f%%" % (score['accuracy'] * 100))
+        return score['accuracy']
 
-    def predict_image_saved_model(self, image_path):
-        image_width=32
-        image_height=32
+    def predict_image_saved_model(self, image_path, image_width=32, image_height=32):
         img = tf.keras.utils.load_img(image_path, target_size = (image_width, image_height))
         img = tf.keras.utils.img_to_array(img)
         img = np.expand_dims(img, axis = 0)
@@ -351,7 +310,7 @@ class PreTrainedModels:
         json_file.close()
         loaded_model = model_from_json(loaded_model_json)
         # load weights into new model
-        loaded_model.load_weights("model.h5")
+        loaded_model.load_weights("model.weights.h5")
         print("Loaded model from disk")
 
         prediction = loaded_model.predict(img)

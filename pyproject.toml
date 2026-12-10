@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ptmodels"
+version = "0.1.4"
+authors = [
+  { name = "MD Rafsun Sheikh", email = "rafsun.sheikh@gmail.com" },
+]
+description = "Train and compare many Keras pre-trained models on your own image dataset"
+readme = "README.md"
+license = { file = "LICENSE.txt" }
+requires-python = ">=3.9"
+keywords = ["image", "classification", "pre-trained model", "transfer learning", "keras"]
+dependencies = [
+  "numpy",
+  "pandas",
+  "tensorflow",
+  "scikit-learn",
+  "pillow",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://rafsunsheikh.github.io/ptmodels/"
+Source = "https://github.com/rafsunsheikh/ptmodels"
+"Bug Tracker" = "https://github.com/rafsunsheikh/ptmodels/issues"
+
+[tool.setuptools]
+packages = ["ptmodels"]
